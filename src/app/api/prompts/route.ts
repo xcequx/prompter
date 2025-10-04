@@ -25,8 +25,12 @@ export async function GET() {
       },
     });
     return NextResponse.json(prompts);
-  } catch {
-    return NextResponse.json({ error: 'Failed to fetch prompts' }, { status: 500 });
+  } catch (error) {
+    console.error('Error fetching prompts:', error);
+    return NextResponse.json({
+      error: 'Failed to fetch prompts',
+      details: error instanceof Error ? error.message : 'Unknown error'
+    }, { status: 500 });
   }
 }
 
