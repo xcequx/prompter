@@ -1,0 +1,123 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  createdAt DateTime @default(now())
+  projects  Project[]
+}
+
+model Project {
+  id          String  @id @default(cuid())
+  name        String
+  description String?
+  userId      String
+  color       String?
+  icon        String?
+  user        User    @relation(fields: [userId], references: [id])
+  notes       Note[]
+}
+
+enum NoteType {
+  NOTE
+  TEMPLATE
+}
+
+model Note {
+  id          String   @id @default(cuid())
+  title       String
+  content     String   // Will store JSON as string for SQLite compatibility
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  projectId   String?
+  project     Project? @relation(fields: [projectId], references: [id])
+
+  type        NoteType @default(NOTE)
+  isFavorite  Boolean  @default(false)
+  isArchived  Boolean  @default(false)
+  
+  noteTags    NoteTag[]
+
+  // Relation to the template it might have been created from
+  sourceTemplateId String?
+  sourceTemplate   PromptTemplate? @relation("TemplateInstances", fields: [sourceTemplateId], references: [id])
+}
+
+model Tag {
+  id       String    @id @default(cuid())
+  name     String    @unique
+  color    String?
+  noteTags NoteTag[]
+  templateTags PromptTemplateTag[]
+}
+
+model NoteTag {
+  noteId String
+  tagId  String
+  note   Note   @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  tag    Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([noteId, tagId])
+}
+
+// The new home for Prompt Engineering power features
+model PromptTemplate {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  content     String   // The template string with {{variables}}
+  version     Int      @default(1)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // A template can have its own tags
+  templateTags  PromptTemplateTag[]
+  
+  // Track which notes were created from this template
+  templateInstances Note[] @relation("TemplateInstances")
+
+  // For testing and versioning
+  versions    PromptTemplateVersion[]
+  testResults TestResult[]
+}
+
+model PromptTemplateTag {
+  templateId String
+  tagId      String
+  template   PromptTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  tag        Tag            @relation(fields: [tagId], references: [id], onDelete: Cascade)
+  
+  @@id([templateId, tagId])
+}
+
+model PromptTemplateVersion {
+  id         String   @id @default(cuid())
+  templateId String
+  content    String
+  changedAt  DateTime @default(now())
+  changeNote String?
+  template   PromptTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+}
+
+model TestResult {
+  id        String   @id @default(cuid())
+  templateId String
+  input     String?  // Will store JSON as string for SQLite compatibility
+  output    String?
+  modelUsed String?
+  timestamp DateTime @default(now())
+  template  PromptTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+}
