@@ -1,6 +1,6 @@
 'use client';
 
-import React, { FC } from 'react';
+import React, { FC, useState, useEffect } from 'react';
 import { Moon, Sun, Settings, User, Bell } from 'lucide-react';
 import { useStore } from '../../store';
 
@@ -10,6 +10,11 @@ interface HeaderProps {
 
 const Header: FC<HeaderProps> = ({ title = 'Prompter' }) => {
   const { theme, toggleTheme } = useStore();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   return (
     <header className="bg-white dark:bg-slate-900 border-b border-gray-200 dark:border-slate-700 shadow-sm">
@@ -49,9 +54,10 @@ const Header: FC<HeaderProps> = ({ title = 'Prompter' }) => {
             <button
               onClick={toggleTheme}
               className="p-2 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-md transition-colors"
-              title={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
+              title={mounted ? `Switch to ${theme === 'light' ? 'dark' : 'light'} mode` : 'Toggle theme'}
+              suppressHydrationWarning
             >
-              {theme === 'light' ? <Moon size={20} /> : <Sun size={20} />}
+              {!mounted ? <Sun size={20} /> : theme === 'light' ? <Moon size={20} /> : <Sun size={20} />}
             </button>
 
             {/* Notifications */}
