@@ -1,15 +1,14 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { PrismaClient } from '../../../../generated/prisma';
+import { NextRequest } from 'next/server';
+import { prisma } from '../../../../lib/prisma';
+import { handleApiError, successResponse, ApiError, noContentResponse } from '../../../../lib/api-error';
 import { z } from 'zod';
-
-const prisma = new PrismaClient();
 
 const SINGLE_USER_ID = 'single-user';
 
 const updateProjectSchema = z.object({
-  name: z.string().min(1).optional(),
+  name: z.string().min(1, 'Project name must not be empty').optional(),
   description: z.string().optional(),
-  color: z.string().optional(),
+  color: z.string().regex(/^#[0-9A-F]{6}$/i, 'Color must be a valid hex color').optional(),
   icon: z.string().optional(),
 });
 
@@ -22,17 +21,21 @@ export async function GET(
     const project = await prisma.project.findUnique({
       where: { id, userId: SINGLE_USER_ID },
       include: {
-        notes: true,
+        notes: {
+          orderBy: {
+            updatedAt: 'desc',
+          },
+        },
       },
     });
 
     if (!project) {
-      return NextResponse.json({ error: 'Project not found' }, { status: 404 });
+      throw new ApiError(404, 'Project not found');
     }
 
-    return NextResponse.json(project);
-  } catch {
-    return NextResponse.json({ error: 'Failed to fetch project' }, { status: 500 });
+    return successResponse(project);
+  } catch (error) {
+    return handleApiError(error);
   }
 }
 
@@ -53,15 +56,9 @@ export async function PUT(
       },
     });
 
-    return NextResponse.json(project);
+    return successResponse(project);
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: error.issues }, { status: 400 });
-    }
-    if (error instanceof Error && 'code' in error && error.code === 'P2025') {
-      return NextResponse.json({ error: 'Project not found' }, { status: 404 });
-    }
-    return NextResponse.json({ error: 'Failed to update project' }, { status: 500 });
+    return handleApiError(error);
   }
 }
 
@@ -71,15 +68,21 @@ export async function DELETE(
 ) {
   try {
     const { id } = await params;
+    
+    const project = await prisma.project.findUnique({
+      where: { id, userId: SINGLE_USER_ID },
+    });
+    
+    if (!project) {
+      throw new ApiError(404, 'Project not found');
+    }
+    
     await prisma.project.delete({
       where: { id, userId: SINGLE_USER_ID },
     });
 
-    return NextResponse.json({ message: 'Project deleted' });
+    return noContentResponse();
   } catch (error) {
-    if (error instanceof Error && 'code' in error && error.code === 'P2025') {
-      return NextResponse.json({ error: 'Project not found' }, { status: 404 });
-    }
-    return NextResponse.json({ error: 'Failed to delete project' }, { status: 500 });
+    return handleApiError(error);
   }
 }

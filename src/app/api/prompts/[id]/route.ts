@@ -1,12 +1,11 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { PrismaClient } from '../../../../generated/prisma';
+import { NextRequest } from 'next/server';
+import { prisma } from '../../../../lib/prisma';
+import { handleApiError, successResponse, ApiError, noContentResponse } from '../../../../lib/api-error';
 import { z } from 'zod';
 
-const prisma = new PrismaClient();
-
 const updatePromptSchema = z.object({
-  title: z.string().min(1).optional(),
-  content: z.string().min(1).optional(),
+  title: z.string().min(1, 'Title must not be empty').optional(),
+  content: z.string().min(1, 'Content must not be empty').optional(),
   projectId: z.string().nullable().optional(),
   modelType: z.string().optional(),
   tagIds: z.array(z.string()).optional(),
@@ -27,17 +26,16 @@ export async function GET(
             tag: true,
           },
         },
-        
       },
     });
 
     if (!prompt) {
-      return NextResponse.json({ error: 'Prompt not found' }, { status: 404 });
+      throw new ApiError(404, 'Prompt not found');
     }
 
-    return NextResponse.json(prompt);
-  } catch {
-    return NextResponse.json({ error: 'Failed to fetch prompt' }, { status: 500 });
+    return successResponse(prompt);
+  } catch (error) {
+    return handleApiError(error);
   }
 }
 
@@ -59,15 +57,10 @@ export async function PUT(
     });
 
     if (!currentPrompt) {
-      return NextResponse.json({ error: 'Prompt not found' }, { status: 404 });
+      throw new ApiError(404, 'Prompt not found');
     }
 
-    // Check if content changed for versioning
-    const contentChanged = updateData.content && updateData.content !== currentPrompt.content;
-
     const result = await prisma.$transaction(async (tx) => {
-      // Note: Versioning removed for Note model (only for PromptTemplate)
-
       // Update note
       const updatedNote = await tx.note.update({
         where: { id },
@@ -116,12 +109,9 @@ export async function PUT(
       return updatedNote;
     });
 
-    return NextResponse.json(result);
+    return successResponse(result);
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: error.issues }, { status: 400 });
-    }
-    return NextResponse.json({ error: 'Failed to update prompt' }, { status: 500 });
+    return handleApiError(error);
   }
 }
 
@@ -131,12 +121,18 @@ export async function DELETE(
 ) {
   try {
     const { id } = await params;
+    
+    const prompt = await prisma.note.findUnique({ where: { id } });
+    if (!prompt) {
+      throw new ApiError(404, 'Prompt not found');
+    }
+    
     await prisma.note.delete({
       where: { id },
     });
 
-    return NextResponse.json({ message: 'Prompt deleted' });
-  } catch {
-    return NextResponse.json({ error: 'Failed to delete prompt' }, { status: 500 });
+    return noContentResponse();
+  } catch (error) {
+    return handleApiError(error);
   }
 }

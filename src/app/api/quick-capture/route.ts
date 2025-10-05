@@ -1,19 +1,17 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { PrismaClient } from '../../../generated/prisma';
+import { NextRequest } from 'next/server';
+import { prisma } from '../../../lib/prisma';
+import { handleApiError, createdResponse } from '../../../lib/api-error';
+import { z } from 'zod';
 
-const prisma = new PrismaClient();
+const quickCaptureSchema = z.object({
+  content: z.string().min(1, 'Content is required'),
+  title: z.string().optional(),
+});
 
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { content, title } = body;
-
-    if (!content) {
-      return NextResponse.json(
-        { error: 'Content is required' },
-        { status: 400 }
-      );
-    }
+    const { content, title } = quickCaptureSchema.parse(body);
 
     // Create a new note in the "Inbox" (no project assigned)
     const note = await prisma.note.create({
@@ -26,7 +24,7 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    return NextResponse.json({
+    return createdResponse({
       success: true,
       note: {
         id: note.id,
@@ -34,10 +32,6 @@ export async function POST(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('Quick capture error:', error);
-    return NextResponse.json(
-      { error: 'Failed to capture content' },
-      { status: 500 }
-    );
+    return handleApiError(error);
   }
 }

@@ -1,12 +1,11 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { PrismaClient } from '../../../generated/prisma';
+import { NextRequest } from 'next/server';
+import { prisma } from '../../../lib/prisma';
+import { handleApiError, successResponse, createdResponse } from '../../../lib/api-error';
 import { z } from 'zod';
 
-const prisma = new PrismaClient();
-
 const createPromptSchema = z.object({
-  title: z.string().min(1),
-  content: z.string().min(1),
+  title: z.string().min(1, 'Title is required'),
+  content: z.string().min(1, 'Content is required'),
   projectId: z.string().optional(),
   modelType: z.string().optional(),
   tagIds: z.array(z.string()).optional(),
@@ -23,14 +22,13 @@ export async function GET() {
           },
         },
       },
+      orderBy: {
+        updatedAt: 'desc',
+      },
     });
-    return NextResponse.json(prompts);
+    return successResponse(prompts);
   } catch (error) {
-    console.error('Error fetching prompts:', error);
-    return NextResponse.json({
-      error: 'Failed to fetch prompts',
-      details: error instanceof Error ? error.message : 'Unknown error'
-    }, { status: 500 });
+    return handleApiError(error);
   }
 }
 
@@ -45,6 +43,9 @@ export async function POST(request: NextRequest) {
       data: {
         ...promptData,
         content: JSON.stringify({ text: promptData.content }),
+        type: 'NOTE',
+        isFavorite: false,
+        isArchived: false,
         noteTags: tagIds ? {
           create: tagIds.map(tagId => ({ tagId })),
         } : undefined,
@@ -59,11 +60,8 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    return NextResponse.json(prompt, { status: 201 });
+    return createdResponse(prompt);
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: error.issues }, { status: 400 });
-    }
-    return NextResponse.json({ error: 'Failed to create prompt' }, { status: 500 });
+    return handleApiError(error);
   }
 }

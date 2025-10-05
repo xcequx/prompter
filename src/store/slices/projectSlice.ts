@@ -47,18 +47,34 @@ export const createProjectSlice: StateCreator<ProjectSlice> = (set) => ({
         id: p.id,
         name: p.name,
         description: p.description,
-        prompts: p.prompts.map(prompt => ({
-          id: prompt.id,
-          title: prompt.title,
-          content: prompt.content,
-          tags: [], // API doesn't include tags in project prompts
-          projectId: p.id,
-          modelType: undefined,
-          rating: undefined,
-          usageFrequency: undefined,
-          createdAt: new Date(), // API doesn't provide these
-          updatedAt: new Date(),
-        })),
+        userId: p.userId,
+        color: p.color,
+        icon: p.icon,
+        prompts: p.prompts.map(prompt => {
+          let content = prompt.content;
+          try {
+            const parsed = JSON.parse(prompt.content);
+            content = parsed.text || prompt.content;
+          } catch {
+            content = prompt.content;
+          }
+          
+          return {
+            id: prompt.id,
+            title: prompt.title,
+            content: content,
+            tags: [],
+            projectId: p.id,
+            type: 'NOTE' as const,
+            isFavorite: false,
+            isArchived: false,
+            modelType: undefined,
+            rating: undefined,
+            usageFrequency: undefined,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+          };
+        }),
         createdAt: new Date(p.createdAt),
         updatedAt: new Date(p.updatedAt),
       }));
@@ -76,18 +92,34 @@ export const createProjectSlice: StateCreator<ProjectSlice> = (set) => ({
         id: newProjectResponse.id,
         name: newProjectResponse.name,
         description: newProjectResponse.description,
-        prompts: newProjectResponse.prompts.map(prompt => ({
-          id: prompt.id,
-          title: prompt.title,
-          content: prompt.content,
-          tags: [],
-          projectId: newProjectResponse.id,
-          modelType: undefined,
-          rating: undefined,
-          usageFrequency: undefined,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        })),
+        userId: newProjectResponse.userId,
+        color: newProjectResponse.color,
+        icon: newProjectResponse.icon,
+        prompts: newProjectResponse.prompts.map(prompt => {
+          let content = prompt.content;
+          try {
+            const parsed = JSON.parse(prompt.content);
+            content = parsed.text || prompt.content;
+          } catch {
+            content = prompt.content;
+          }
+          
+          return {
+            id: prompt.id,
+            title: prompt.title,
+            content: content,
+            tags: [],
+            projectId: newProjectResponse.id,
+            type: 'NOTE' as const,
+            isFavorite: false,
+            isArchived: false,
+            modelType: undefined,
+            rating: undefined,
+            usageFrequency: undefined,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+          };
+        }),
         createdAt: new Date(newProjectResponse.createdAt),
         updatedAt: new Date(newProjectResponse.updatedAt),
       };
@@ -105,18 +137,34 @@ export const createProjectSlice: StateCreator<ProjectSlice> = (set) => ({
         id: updatedProjectResponse.id,
         name: updatedProjectResponse.name,
         description: updatedProjectResponse.description,
-        prompts: updatedProjectResponse.prompts.map(prompt => ({
-          id: prompt.id,
-          title: prompt.title,
-          content: prompt.content,
-          tags: [],
-          projectId: updatedProjectResponse.id,
-          modelType: undefined,
-          rating: undefined,
-          usageFrequency: undefined,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        })),
+        userId: updatedProjectResponse.userId,
+        color: updatedProjectResponse.color,
+        icon: updatedProjectResponse.icon,
+        prompts: updatedProjectResponse.prompts.map(prompt => {
+          let content = prompt.content;
+          try {
+            const parsed = JSON.parse(prompt.content);
+            content = parsed.text || prompt.content;
+          } catch {
+            content = prompt.content;
+          }
+          
+          return {
+            id: prompt.id,
+            title: prompt.title,
+            content: content,
+            tags: [],
+            projectId: updatedProjectResponse.id,
+            type: 'NOTE' as const,
+            isFavorite: false,
+            isArchived: false,
+            modelType: undefined,
+            rating: undefined,
+            usageFrequency: undefined,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+          };
+        }),
         createdAt: new Date(updatedProjectResponse.createdAt),
         updatedAt: new Date(updatedProjectResponse.updatedAt),
       };

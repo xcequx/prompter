@@ -69,18 +69,33 @@ export const createPromptSlice: StateCreator<PromptSlice> = (set) => ({
     try {
       set({ loading: true, error: null });
       const promptResponses = await promptService.fetchPrompts();
-      const prompts = promptResponses.map(p => ({
-        id: p.id,
-        title: p.title,
-        content: p.content,
-        tags: p.promptTags.map(pt => pt.tag.name),
-        projectId: p.projectId,
-        modelType: p.modelType,
-        rating: undefined, // Not in API yet
-        usageFrequency: undefined, // Not in API yet
-        createdAt: new Date(p.createdAt),
-        updatedAt: new Date(p.updatedAt),
-      }));
+      const prompts = promptResponses.map(p => {
+        // Parse content if it's JSON string
+        let content = p.content;
+        try {
+          const parsed = JSON.parse(p.content);
+          content = parsed.text || p.content;
+        } catch {
+          // If not JSON, use as is
+          content = p.content;
+        }
+        
+        return {
+          id: p.id,
+          title: p.title,
+          content: content,
+          tags: p.promptTags?.map(pt => pt.tag.name) || [],
+          projectId: p.projectId,
+          type: 'NOTE' as const,
+          isFavorite: false,
+          isArchived: false,
+          modelType: p.modelType,
+          rating: undefined,
+          usageFrequency: undefined,
+          createdAt: new Date(p.createdAt),
+          updatedAt: new Date(p.updatedAt),
+        };
+      });
       set({ prompts, loading: false });
     } catch (error) {
       set({ error: error instanceof Error ? error.message : 'Failed to fetch prompts', loading: false });
@@ -91,12 +106,24 @@ export const createPromptSlice: StateCreator<PromptSlice> = (set) => ({
     try {
       set({ loading: true, error: null });
       const newPromptResponse = await promptService.createPrompt(data);
+      
+      let content = newPromptResponse.content;
+      try {
+        const parsed = JSON.parse(newPromptResponse.content);
+        content = parsed.text || newPromptResponse.content;
+      } catch {
+        content = newPromptResponse.content;
+      }
+      
       const newPrompt = {
         id: newPromptResponse.id,
         title: newPromptResponse.title,
-        content: newPromptResponse.content,
-        tags: newPromptResponse.promptTags.map(pt => pt.tag.name),
+        content: content,
+        tags: newPromptResponse.promptTags?.map(pt => pt.tag.name) || [],
         projectId: newPromptResponse.projectId,
+        type: 'NOTE' as const,
+        isFavorite: false,
+        isArchived: false,
         modelType: newPromptResponse.modelType,
         rating: undefined,
         usageFrequency: undefined,
@@ -113,12 +140,24 @@ export const createPromptSlice: StateCreator<PromptSlice> = (set) => ({
     try {
       set({ loading: true, error: null });
       const updatedPromptResponse = await promptService.updatePrompt(id, data);
+      
+      let content = updatedPromptResponse.content;
+      try {
+        const parsed = JSON.parse(updatedPromptResponse.content);
+        content = parsed.text || updatedPromptResponse.content;
+      } catch {
+        content = updatedPromptResponse.content;
+      }
+      
       const updatedPrompt = {
         id: updatedPromptResponse.id,
         title: updatedPromptResponse.title,
-        content: updatedPromptResponse.content,
-        tags: updatedPromptResponse.promptTags.map(pt => pt.tag.name),
+        content: content,
+        tags: updatedPromptResponse.promptTags?.map(pt => pt.tag.name) || [],
         projectId: updatedPromptResponse.projectId,
+        type: 'NOTE' as const,
+        isFavorite: false,
+        isArchived: false,
         modelType: updatedPromptResponse.modelType,
         rating: undefined,
         usageFrequency: undefined,

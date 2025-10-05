@@ -54,7 +54,7 @@ export default function Home() {
   }, [prompts, projects]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-gradient-to-br from-slate-50 to-blue-50 dark:from-slate-900 dark:to-slate-800">
+    <div className="min-h-screen bg-gray-100">
       <Header />
       <div className="flex flex-1">
         <Sidebar />

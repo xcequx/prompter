@@ -1,12 +1,11 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { PrismaClient } from '../../../generated/prisma';
+import { NextRequest } from 'next/server';
+import { prisma } from '../../../lib/prisma';
+import { handleApiError, successResponse, createdResponse } from '../../../lib/api-error';
 import { z } from 'zod';
 
-const prisma = new PrismaClient();
-
 const createTagSchema = z.object({
-  name: z.string().min(1),
-  color: z.string().optional(),
+  name: z.string().min(1, 'Tag name is required').max(50, 'Tag name too long'),
+  color: z.string().regex(/^#[0-9A-F]{6}$/i, 'Color must be a valid hex color').optional(),
 });
 
 export async function GET() {
@@ -24,10 +23,13 @@ export async function GET() {
           },
         },
       },
+      orderBy: {
+        name: 'asc',
+      },
     });
-    return NextResponse.json(tags);
-  } catch {
-    return NextResponse.json({ error: 'Failed to fetch tags' }, { status: 500 });
+    return successResponse(tags);
+  } catch (error) {
+    return handleApiError(error);
   }
 }
 
@@ -52,14 +54,8 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    return NextResponse.json(tag, { status: 201 });
+    return createdResponse(tag);
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: error.issues }, { status: 400 });
-    }
-    if (error instanceof Error && 'code' in error && error.code === 'P2002') {
-      return NextResponse.json({ error: 'Tag name already exists' }, { status: 409 });
-    }
-    return NextResponse.json({ error: 'Failed to create tag' }, { status: 500 });
+    return handleApiError(error);
   }
 }

@@ -1,19 +1,14 @@
 import React, { FC } from 'react';
 import { Project, Prompt } from '../../types';
-import { Folder, FolderOpen, FileText } from 'lucide-react';
-import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd';
+import { Folder } from 'lucide-react';
 
 interface ProjectTreeProps {
   projects: Project[];
   prompts: Prompt[];
   onSelect?: (id: string) => void;
-  onPromptClick?: (id: string) => void;
-  onDragEnd?: (result: DropResult) => void;
 }
 
-const ProjectTree: FC<ProjectTreeProps> = ({ projects, prompts, onSelect, onPromptClick, onDragEnd }) => {
-  // If onDragEnd is not provided, use a no-op function
-  const handleDragEnd = onDragEnd || (() => {});
+const ProjectTree: FC<ProjectTreeProps> = ({ projects, prompts, onSelect }) => {
   // Group prompts by projectId
   const promptsByProject: Record<string, Prompt[]> = {};
   prompts.forEach(prompt => {
@@ -25,101 +20,52 @@ const ProjectTree: FC<ProjectTreeProps> = ({ projects, prompts, onSelect, onProm
   });
 
   return (
-    <DragDropContext onDragEnd={handleDragEnd}>
-      <div className="p-4">
-        {projects.map((project) => (
-          <div key={project.id} className="mb-2">
-            <button
-              className="flex items-center text-left p-2 hover:bg-gray-100 rounded w-full"
-              onClick={() => onSelect?.(project.id)}
-            >
-              <Folder className="w-4 h-4 mr-2 text-blue-500" />
-              <span className="font-medium">{project.name}</span>
-              <span className="ml-auto text-xs text-gray-500">
-                ({promptsByProject[project.id]?.length || 0})
-              </span>
-            </button>
-            {/* Show prompts under each project */}
-            <Droppable droppableId={project.id}>
-              {(provided) => (
-                <div
-                  ref={provided.innerRef}
-                  {...provided.droppableProps}
-                  className="ml-6 mt-1 space-y-1"
-                >
-                  {promptsByProject[project.id] && promptsByProject[project.id].map((prompt, index) => (
-                    <Draggable key={prompt.id} draggableId={prompt.id} index={index}>
-                      {(provided) => (
-                        <div
-                          ref={provided.innerRef}
-                          {...provided.draggableProps}
-                          {...provided.dragHandleProps}
-                        >
-                          <button
-                            className="flex items-center text-left p-1 text-sm text-gray-600 hover:bg-gray-50 rounded w-full"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onPromptClick?.(prompt.id);
-                            }}
-                          >
-                            <FileText className="w-3 h-3 mr-2 text-gray-400" />
-                            <span className="truncate">{prompt.title}</span>
-                          </button>
-                        </div>
-                      )}
-                    </Draggable>
-                  ))}
-                  {provided.placeholder}
+    <div className="bg-white border border-gray-300 rounded">
+      {/* Projects Table */}
+      <table className="w-full">
+        <thead className="bg-gray-100 border-b border-gray-300">
+          <tr>
+            <th className="px-4 py-2 text-left text-sm font-medium text-gray-700">Project Name</th>
+            <th className="px-4 py-2 text-left text-sm font-medium text-gray-700">Description</th>
+            <th className="px-4 py-2 text-left text-sm font-medium text-gray-700">Prompts Count</th>
+            <th className="px-4 py-2 text-left text-sm font-medium text-gray-700">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {projects.map((project) => (
+            <tr key={project.id} className="border-b border-gray-200 hover:bg-gray-50">
+              <td className="px-4 py-2">
+                <div className="flex items-center">
+                  <Folder className="w-4 h-4 mr-2 text-blue-500" />
+                  <span className="font-medium">{project.name}</span>
                 </div>
-              )}
-            </Droppable>
-          </div>
-        ))}
-        {/* Unassigned prompts */}
-        <Droppable droppableId="unassigned">
-          {(provided) => (
-            <div
-              ref={provided.innerRef}
-              {...provided.droppableProps}
-              className="mt-4"
-            >
-              <div className="flex items-center p-2 font-medium text-gray-700">
-                <FolderOpen className="w-4 h-4 mr-2" />
-                Unassigned
-                <span className="ml-auto text-xs text-gray-500">
-                  ({promptsByProject['unassigned']?.length || 0})
-                </span>
-              </div>
-              <div className="ml-6 mt-1 space-y-1">
-                {promptsByProject['unassigned'] && promptsByProject['unassigned'].map((prompt, index) => (
-                  <Draggable key={prompt.id} draggableId={prompt.id} index={index}>
-                    {(provided) => (
-                      <div
-                        ref={provided.innerRef}
-                        {...provided.draggableProps}
-                        {...provided.dragHandleProps}
-                      >
-                        <button
-                          className="flex items-center text-left p-1 text-sm text-gray-600 hover:bg-gray-50 rounded w-full"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onPromptClick?.(prompt.id);
-                          }}
-                        >
-                          <FileText className="w-3 h-3 mr-2 text-gray-400" />
-                          <span className="truncate">{prompt.title}</span>
-                        </button>
-                      </div>
-                    )}
-                  </Draggable>
-                ))}
-                {provided.placeholder}
-              </div>
-            </div>
+              </td>
+              <td className="px-4 py-2 text-sm text-gray-600">
+                {project.description || '-'}
+              </td>
+              <td className="px-4 py-2 text-sm">
+                {promptsByProject[project.id]?.length || 0}
+              </td>
+              <td className="px-4 py-2">
+                <button
+                  onClick={() => onSelect?.(project.id)}
+                  className="px-3 py-1 bg-blue-500 text-white text-sm rounded hover:bg-blue-600"
+                >
+                  Edit
+                </button>
+              </td>
+            </tr>
+          ))}
+          {projects.length === 0 && (
+            <tr>
+              <td colSpan={4} className="px-4 py-8 text-center text-gray-500">
+                No projects found. Create your first project.
+              </td>
+            </tr>
           )}
-        </Droppable>
-      </div>
-    </DragDropContext>
+        </tbody>
+      </table>
+    </div>
   );
 };
 

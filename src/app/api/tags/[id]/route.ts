@@ -1,12 +1,11 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { PrismaClient } from '../../../../generated/prisma';
+import { NextRequest } from 'next/server';
+import { prisma } from '../../../../lib/prisma';
+import { handleApiError, successResponse, ApiError, noContentResponse } from '../../../../lib/api-error';
 import { z } from 'zod';
 
-const prisma = new PrismaClient();
-
 const updateTagSchema = z.object({
-  name: z.string().min(1).optional(),
-  color: z.string().optional(),
+  name: z.string().min(1, 'Tag name must not be empty').max(50, 'Tag name too long').optional(),
+  color: z.string().regex(/^#[0-9A-F]{6}$/i, 'Color must be a valid hex color').optional(),
 });
 
 export async function GET(
@@ -32,12 +31,12 @@ export async function GET(
     });
 
     if (!tag) {
-      return NextResponse.json({ error: 'Tag not found' }, { status: 404 });
+      throw new ApiError(404, 'Tag not found');
     }
 
-    return NextResponse.json(tag);
-  } catch {
-    return NextResponse.json({ error: 'Failed to fetch tag' }, { status: 500 });
+    return successResponse(tag);
+  } catch (error) {
+    return handleApiError(error);
   }
 }
 
@@ -67,18 +66,9 @@ export async function PUT(
       },
     });
 
-    return NextResponse.json(tag);
+    return successResponse(tag);
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: error.issues }, { status: 400 });
-    }
-    if (error instanceof Error && 'code' in error && error.code === 'P2025') {
-      return NextResponse.json({ error: 'Tag not found' }, { status: 404 });
-    }
-    if (error instanceof Error && 'code' in error && error.code === 'P2002') {
-      return NextResponse.json({ error: 'Tag name already exists' }, { status: 409 });
-    }
-    return NextResponse.json({ error: 'Failed to update tag' }, { status: 500 });
+    return handleApiError(error);
   }
 }
 
@@ -88,15 +78,18 @@ export async function DELETE(
 ) {
   try {
     const { id } = await params;
+    
+    const tag = await prisma.tag.findUnique({ where: { id } });
+    if (!tag) {
+      throw new ApiError(404, 'Tag not found');
+    }
+    
     await prisma.tag.delete({
       where: { id },
     });
 
-    return NextResponse.json({ message: 'Tag deleted' });
+    return noContentResponse();
   } catch (error) {
-    if (error instanceof Error && 'code' in error && error.code === 'P2025') {
-      return NextResponse.json({ error: 'Tag not found' }, { status: 404 });
-    }
-    return NextResponse.json({ error: 'Failed to delete tag' }, { status: 500 });
+    return handleApiError(error);
   }
 }

@@ -191,7 +191,7 @@ const PromptEditor: FC<PromptEditorProps> = ({ value, onChange, prompt }) => {
         )}
 
         {activeTab === 'preview' && (
-          <div className="w-full h-64 p-4 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-900 dark:text-white overflow-auto">
+          <div className="w-full h-64 p-4 border border-gray-300 rounded bg-white text-gray-900 overflow-auto">
             <ReactMarkdown>{value}</ReactMarkdown>
           </div>
         )}

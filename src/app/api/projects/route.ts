@@ -1,15 +1,14 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { PrismaClient } from '../../../generated/prisma';
+import { NextRequest } from 'next/server';
+import { prisma } from '../../../lib/prisma';
+import { handleApiError, successResponse, createdResponse } from '../../../lib/api-error';
 import { z } from 'zod';
-
-const prisma = new PrismaClient();
 
 const SINGLE_USER_ID = 'single-user';
 
 const createProjectSchema = z.object({
-  name: z.string().min(1),
+  name: z.string().min(1, 'Project name is required'),
   description: z.string().optional(),
-  color: z.string().optional(),
+  color: z.string().regex(/^#[0-9A-F]{6}$/i, 'Color must be a valid hex color').optional(),
   icon: z.string().optional(),
 });
 
@@ -18,12 +17,19 @@ export async function GET() {
     const projects = await prisma.project.findMany({
       where: { userId: SINGLE_USER_ID },
       include: {
-        notes: true,
+        notes: {
+          orderBy: {
+            updatedAt: 'desc',
+          },
+        },
+      },
+      orderBy: {
+        name: 'asc',
       },
     });
-    return NextResponse.json(projects);
-  } catch {
-    return NextResponse.json({ error: 'Failed to fetch projects' }, { status: 500 });
+    return successResponse(projects);
+  } catch (error) {
+    return handleApiError(error);
   }
 }
 
@@ -42,11 +48,8 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    return NextResponse.json(project, { status: 201 });
+    return createdResponse(project);
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: error.issues }, { status: 400 });
-    }
-    return NextResponse.json({ error: 'Failed to create project' }, { status: 500 });
+    return handleApiError(error);
   }
 }
